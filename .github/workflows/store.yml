@@ -1,0 +1,59 @@
+name: Microsoft Store MSIX
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/store.yml'
+      - 'packaging/windows/**'
+      - 'data/local.takt.Player.svg'
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the tested portable release, then render the icons
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: v0.1.0
+          ZIP_SHA256: 65ae4a55d50e26cb237d35e0c64e8f5bfc245a159269778aa0cefa726988eb24
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librsvg2-bin
+          gh release download "$RELEASE" --repo "$GITHUB_REPOSITORY" -p takt-windows-x64.zip
+          python3 packaging/windows/prepare.py takt-windows-x64.zip "$ZIP_SHA256" stage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: msix-input
+          path: stage/
+          retention-days: 1
+          if-no-files-found: error
+
+  package:
+    runs-on: windows-2025
+    needs: prepare
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: msix-input
+          path: stage
+      - name: Create the resource index and verify the MSIX with the Windows SDK
+        shell: pwsh
+        run: ./packaging/windows/pack.ps1 -Stage stage -Output dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/*.msix
+          archive: false
+          if-no-files-found: error
