@@ -1,7 +1,14 @@
+use crate::graphics::ImageSurface;
 use crate::queue::Intent;
 use crate::{art, spectrum::Spectrum};
+#[cfg(not(windows))]
 use gst::{ClockTime, MessageView, State, prelude::*, tags};
+#[cfg(not(windows))]
 use gtk::gio::prelude::FileExt;
+#[cfg(windows)]
+#[path = "windows/audio.rs"]
+mod audio;
+#[cfg(not(windows))]
 use gtk::{cairo, gdk::prelude::GdkCairoContextExt, gdk_pixbuf::Pixbuf, gio, glib};
 use std::{
     collections::VecDeque,
@@ -17,7 +24,8 @@ pub struct Track {
     pub rate: u32,
     pub channels: u32,
     pub bitrate: u32,
-    pub cover: cairo::ImageSurface,
+    pub cover: ImageSurface,
+    #[cfg(not(windows))]
     has_picture: bool,
 }
 
@@ -39,10 +47,12 @@ impl Track {
             channels: 0,
             bitrate: 0,
             cover: art::sleeve(&name),
+            #[cfg(not(windows))]
             has_picture: false,
         }
     }
 
+    #[cfg(not(windows))]
     fn tags(&mut self, list: &gst::TagListRef) -> bool {
         let mut changed = false;
         for (field, tag) in [
@@ -109,6 +119,7 @@ impl Track {
     }
 }
 
+#[cfg(not(windows))]
 fn cover_art(sample: &gst::Sample) -> Option<cairo::ImageSurface> {
     let buffer = sample.buffer()?;
     if buffer.size() > 16 * 1024 * 1024 {
@@ -127,7 +138,11 @@ fn cover_art(sample: &gst::Sample) -> Option<cairo::ImageSurface> {
 }
 
 pub struct Player {
+    #[cfg(windows)]
+    audio: audio::Output,
+    #[cfg(not(windows))]
     engine: gst::Element,
+    #[cfg(not(windows))]
     filter: gst::Element,
     pub track: Option<Track>,
     pub upcoming: VecDeque<PathBuf>,
@@ -142,19 +157,26 @@ pub struct Player {
     pub error: Option<String>,
     pub ended: bool,
     pub track_id: u64,
+    #[cfg(not(windows))]
     pub seek_id: u64,
 }
 
 impl Player {
-    pub fn new() -> Result<Self, glib::BoolError> {
+    pub fn new() -> Result<Self, Box<dyn std::error::Error>> {
         let spectrum = Spectrum::default();
+        #[cfg(not(windows))]
         let filter = spectrum.filter()?;
+        #[cfg(not(windows))]
         let engine = gst::ElementFactory::make("playbin3")
             .property_from_str("flags", "audio+soft-volume")
             .property("audio-filter", &filter)
             .build()?;
         let mut player = Self {
+            #[cfg(windows)]
+            audio: audio::Output::default(),
+            #[cfg(not(windows))]
             engine,
+            #[cfg(not(windows))]
             filter,
             track: None,
             upcoming: VecDeque::new(),
@@ -169,6 +191,7 @@ impl Player {
             error: None,
             ended: false,
             track_id: 0,
+            #[cfg(not(windows))]
             seek_id: 0,
         };
         player.set_volume(0.75);
@@ -227,6 +250,7 @@ impl Player {
                 self.error = Some("Файл недоступен".into());
                 continue;
             }
+            #[cfg(not(windows))]
             self.engine
                 .set_property("uri", gio::File::for_path(&path).uri());
             self.track_id += 1;
@@ -257,6 +281,9 @@ impl Player {
     }
 
     fn reset_stream(&mut self) {
+        #[cfg(windows)]
+        self.audio.stop();
+        #[cfg(not(windows))]
         let _ = self.engine.set_state(State::Null);
         self.track = None;
         self.elapsed = 0;
@@ -274,6 +301,7 @@ impl Player {
         self.error = Some(reason.into());
     }
 
+    #[cfg(not(windows))]
     pub fn set_playing(&mut self, playing: bool) {
         if self.track.is_none() {
             return;
@@ -293,6 +321,7 @@ impl Player {
         }
     }
 
+    #[cfg(not(windows))]
     pub fn seek(&mut self, ms: u64) {
         if self.track.is_none() {
             return;
@@ -321,19 +350,29 @@ impl Player {
 
     pub fn set_volume(&mut self, volume: f64) {
         self.volume = volume.clamp(0., 1.);
+        #[cfg(not(windows))]
         self.engine.set_property("volume", self.volume.powi(3));
         self.mute(false);
     }
 
     pub fn mute(&mut self, muted: bool) {
         self.muted = muted;
+        #[cfg(windows)]
+        self.audio.volume(if muted {
+            0.
+        } else {
+            self.volume.powi(3) as f32
+        });
+        #[cfg(not(windows))]
         self.engine.set_property("mute", muted);
     }
 
+    #[cfg(not(windows))]
     pub fn bus(&self) -> gst::Bus {
         self.engine.bus().unwrap()
     }
 
+    #[cfg(not(windows))]
     fn read_stream_info(&mut self) {
         if let Some(track) = &mut self.track
             && let Some(caps) = self
@@ -352,6 +391,7 @@ impl Player {
 
     // Bus messages are delivered on the GTK main context. No UI work runs
     // on either the decoder thread or the audio output thread.
+    #[cfg(not(windows))]
     pub fn message(&mut self, message: &gst::MessageRef) -> bool {
         if self.track.is_none() {
             return false;
@@ -382,6 +422,7 @@ impl Player {
         true
     }
 
+    #[cfg(not(windows))]
     pub fn tick(&mut self) {
         if let Some(pos) = self.engine.query_position::<ClockTime>() {
             self.elapsed = pos.mseconds();
@@ -396,6 +437,6 @@ impl Drop for Player {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(windows)))]
 #[path = "playback_tests.rs"]
 mod tests;

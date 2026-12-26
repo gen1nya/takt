@@ -1,6 +1,6 @@
 //! The empty window and the fallback sleeve share the same landscape.
 //! It is rasterized once, never on a playback frame.
-use gtk::cairo::{Format, ImageSurface};
+use crate::graphics::ImageSurface;
 use std::f32::consts::TAU;
 
 type Color = [f32; 3];
@@ -44,9 +44,8 @@ const HILLS: [Color; 6] = [
 ];
 
 fn landscape(width: i32, height: i32, center: f32, seed: u32) -> ImageSurface {
-    let mut surface = ImageSurface::create(Format::Rgb24, width, height).unwrap();
-    let stride = surface.stride() as usize;
-    let mut pixels = surface.data().unwrap();
+    let stride = width as usize * 4;
+    let mut pixels = vec![0u8; stride * height as usize];
     let mut noise = seed | 1;
     let mut random = || {
         noise ^= noise << 13;
@@ -85,8 +84,17 @@ fn landscape(width: i32, height: i32, center: f32, seed: u32) -> ImageSurface {
                 .copy_from_slice(&u32::from_be_bytes([255, r, g, b]).to_ne_bytes());
         }
     }
-    drop(pixels);
-    surface
+    #[cfg(not(windows))]
+    return ImageSurface::create_for_data(
+        pixels,
+        gtk::cairo::Format::Rgb24,
+        width,
+        height,
+        stride as i32,
+    )
+    .unwrap();
+    #[cfg(windows)]
+    ImageSurface::from_bgra(width, height, &pixels)
 }
 
 pub fn poster(width: i32, height: i32) -> ImageSurface {

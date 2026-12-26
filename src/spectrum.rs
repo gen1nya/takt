@@ -1,5 +1,6 @@
 //! Spectrum mapping from stream-overlay/native/fft and src/utils.js.
 //! The decoder thread owns the FFT. The UI sees only timed, reduced frames.
+#[cfg(not(windows))]
 use gst::{ClockTime, prelude::*};
 use realfft::{RealFftPlanner, RealToComplex, num_complex::Complex32};
 use std::{
@@ -142,6 +143,7 @@ impl Analyzer {
     }
 }
 
+#[cfg(not(windows))]
 struct Tap {
     analyzer: Analyzer,
     rate: u32,
@@ -153,6 +155,7 @@ struct Tap {
 
 // Read the first channel directly. The tap must not force a round trip
 // through floating point (and possibly dither) on the way to the speakers.
+#[cfg(not(windows))]
 #[derive(Clone, Copy)]
 enum Sample {
     F32,
@@ -164,6 +167,7 @@ enum Sample {
     U8,
 }
 
+#[cfg(not(windows))]
 impl Sample {
     fn bytes(self) -> usize {
         match self {
@@ -189,6 +193,7 @@ impl Sample {
     }
 }
 
+#[cfg(not(windows))]
 impl Tap {
     fn event(&mut self, event: &gst::EventRef) {
         match event.view() {
@@ -258,6 +263,29 @@ impl Tap {
     }
 }
 
+#[cfg(windows)]
+pub struct Stream {
+    analyzer: Analyzer,
+    rate: u32,
+    start_ms: u64,
+    pending: Queue,
+}
+
+#[cfg(windows)]
+impl Stream {
+    pub fn push(&mut self, sample: f32) {
+        if let Some(levels) = self.analyzer.push(sample) {
+            let time =
+                self.start_ms + (self.analyzer.written - N / 2) as u64 * 1000 / self.rate as u64;
+            let mut queue = self.pending.lock().unwrap();
+            if queue.len() == MAX_PENDING {
+                queue.pop_front();
+            }
+            queue.push_back((time, levels));
+        }
+    }
+}
+
 pub struct Spectrum {
     pending: Queue,
     last_tick: Option<u64>,
@@ -281,6 +309,19 @@ impl Default for Spectrum {
 }
 
 impl Spectrum {
+    #[cfg(windows)]
+    pub fn stream(&mut self, rate: u32, start_ms: u64) -> Stream {
+        self.reset();
+        self.pending = Queue::default();
+        Stream {
+            analyzer: Analyzer::new(rate),
+            rate,
+            start_ms,
+            pending: self.pending.clone(),
+        }
+    }
+
+    #[cfg(not(windows))]
     pub fn filter(&self) -> Result<gst::Element, gst::glib::BoolError> {
         let caps = gst::Caps::builder("audio/x-raw")
             .field(
@@ -414,6 +455,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(windows))]
     fn sample_formats_agree_on_negative_half_scale() {
         for (format, bytes) in [
             (Sample::U8, vec![64]),

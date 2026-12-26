@@ -1,3 +1,18 @@
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
+#[cfg(windows)]
+#[path = "windows/mod.rs"]
+mod win;
+#[cfg(not(windows))]
+use gtk::cairo as graphics;
+#[cfg(windows)]
+use win::graphics;
+
+#[cfg(windows)]
+fn main() {
+    win::run();
+}
+
 mod art;
 mod design;
 mod player;
@@ -5,13 +20,18 @@ mod queue;
 mod spectrum;
 mod view;
 
+#[cfg(not(windows))]
 mod window;
 
+#[cfg(not(windows))]
 use gtk::{gio, glib, prelude::*};
+#[cfg(not(windows))]
 use queue::Intent;
 
+#[cfg(not(windows))]
 const ID: &str = "local.takt.Player";
 
+#[cfg(not(windows))]
 fn main() -> glib::ExitCode {
     glib::set_application_name("Такт");
     let app = gtk::Application::new(

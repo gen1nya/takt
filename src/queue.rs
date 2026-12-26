@@ -1,4 +1,5 @@
 //! Resolve one explicit selection, keeping the caller's order between entries.
+#[cfg(not(windows))]
 use gtk::glib::FilenameCollationKey;
 use lofty::{config::ParseOptions, prelude::AudioFile, probe::Probe};
 use std::{
@@ -12,6 +13,12 @@ pub enum Intent {
     Append,
 }
 
+#[cfg(windows)]
+pub const AUDIO: &[&str] = &[
+    "flac", "mp3", "mp2", "mp1", "ogg", "oga", "opus", "wav", "aac", "m4a", "m4b", "aif", "aiff",
+    "aifc", "alac", "mka", "caf",
+];
+#[cfg(not(windows))]
 pub const AUDIO: &[&str] = &[
     "flac", "mp3", "mp2", "ogg", "oga", "opus", "wav", "aac", "m4a", "m4b", "aif", "aiff", "aifc",
     "wma", "ape", "wv", "spx", "alac", "mpc", "mka",
@@ -30,12 +37,29 @@ fn folder(dir: &Path) -> Vec<PathBuf> {
         .flatten()
         .filter(|item| !item.file_name().as_encoded_bytes().starts_with(b"."))
         .filter(|item| audio(&item.path()))
+        .filter(visible)
         .filter(|item| {
             item.file_type()
                 .is_ok_and(|t| t.is_file() || (t.is_symlink() && item.path().is_file()))
         })
         .map(|item| item.path())
         .collect();
+    #[cfg(windows)]
+    tracks.sort_by(|a, b| {
+        use std::os::windows::ffi::OsStrExt;
+        // Match Explorer's ordering of numbered tracks.
+        let name = |p: &Path| {
+            p.file_name()
+                .unwrap_or_default()
+                .encode_wide()
+                .chain([0])
+                .collect::<Vec<_>>()
+        };
+        let (a, b) = (name(a), name(b));
+        // SAFETY: both UTF-16 names have a terminating NUL.
+        unsafe { windows_sys::Win32::UI::Shell::StrCmpLogicalW(a.as_ptr(), b.as_ptr()) }.cmp(&0)
+    });
+    #[cfg(not(windows))]
     tracks.sort_by_cached_key(|path| {
         let name = path.file_name().unwrap_or_default();
         (
@@ -44,6 +68,19 @@ fn folder(dir: &Path) -> Vec<PathBuf> {
         )
     });
     tracks
+}
+
+fn visible(_entry: &fs::DirEntry) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const HIDDEN: u32 = 0x2;
+        _entry
+            .metadata()
+            .is_ok_and(|m| m.file_attributes() & HIDDEN == 0)
+    }
+    #[cfg(not(windows))]
+    true
 }
 
 pub fn expand(selection: Vec<PathBuf>) -> Vec<PathBuf> {
@@ -85,7 +122,11 @@ mod tests {
     use super::*;
     #[test]
     fn folders_are_shallow_natural_and_in_place() {
-        let dir = std::env::temp_dir().join(format!("takt-{}", gtk::glib::uuid_string_random()));
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("takt-{}-{nonce}", std::process::id()));
         fs::create_dir(&dir).unwrap();
         for name in [
             "10.flac",

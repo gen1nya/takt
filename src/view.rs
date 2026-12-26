@@ -1,5 +1,6 @@
 mod panel;
 
+use crate::graphics::{Context, ImageSurface, LinearGradient, RadialGradient};
 use crate::{
     art,
     design::*,
@@ -7,7 +8,6 @@ use crate::{
     queue::Intent,
     spectrum::BARS,
 };
-use gtk::cairo::{Context, ImageSurface, LinearGradient, RadialGradient};
 use std::{collections::HashMap, path::PathBuf};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -32,6 +32,7 @@ impl Layout {
         }
     }
 
+    #[cfg(not(windows))]
     pub fn timeline(self) -> Rect {
         match self {
             Self::Full => Rect(0., 268., 640., 34.),

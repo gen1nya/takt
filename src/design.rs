@@ -1,8 +1,9 @@
 //! Takt's drawing primitives. All dimensions are logical pixels.
-use gtk::{
-    cairo::{Context, Error, ImageSurface, LineCap, LineJoin, LinearGradient},
-    pango,
-};
+use crate::graphics::{Context, Error, ImageSurface, LineCap, LineJoin, LinearGradient};
+#[cfg(windows)]
+use crate::win::text as pango;
+#[cfg(not(windows))]
+use gtk::pango;
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 pub type Painted = Result<(), Error>;
@@ -68,8 +69,13 @@ impl Rect {
         let (w, h) = (image.width() as f64, image.height() as f64);
         let scale = (self.2 / w).max(self.3 / h);
         c.scale(scale, scale);
-        c.set_source_surface(image, -w / 2., -h / 2.)?;
-        c.paint()?;
+        #[cfg(not(windows))]
+        {
+            c.set_source_surface(image, -w / 2., -h / 2.)?;
+            c.paint()?;
+        }
+        #[cfg(windows)]
+        c.draw_image(image, -w / 2., -h / 2.);
         c.restore()
     }
 }
@@ -109,6 +115,7 @@ impl Text {
         self
     }
 
+    #[cfg(not(windows))]
     fn layout(self, c: &Context, text: &str, width: f64) -> pango::Layout {
         let layout = pangocairo::functions::create_layout(c);
         let mut font = pango::FontDescription::new();
@@ -127,6 +134,7 @@ impl Text {
         layout
     }
 
+    #[cfg(not(windows))]
     pub fn width(self, c: &Context, text: &str) -> f64 {
         self.layout(c, text, 640.).pixel_size().0 as f64
     }
@@ -139,6 +147,15 @@ impl Text {
         self.draw_at(c, text, rect, pango::Alignment::Center);
     }
 
+    #[cfg(windows)]
+    pub fn width(self, c: &Context, text: &str) -> f64 {
+        pango::width(c, text, self.0, self.1, self.3)
+    }
+    #[cfg(windows)]
+    fn draw_at(self, c: &Context, text: &str, rect: Rect, align: pango::Alignment) {
+        pango::draw(c, text, (self.0, self.1, self.2, self.3), rect, align);
+    }
+    #[cfg(not(windows))]
     fn draw_at(self, c: &Context, text: &str, rect: Rect, align: pango::Alignment) {
         let layout = self.layout(c, text, rect.2);
         layout.set_alignment(align);
@@ -191,6 +208,7 @@ impl Icon {
                         c.line_to(2., -2.);
                         c.line_to(8., -2.);
                     }
+                    c.stroke()?;
                     c.rotate(PI);
                 }
             }
@@ -293,6 +311,7 @@ impl Icon {
                     c.move_to(5., -9.);
                     c.line_to(8., -6.);
                     c.line_to(5., -3.);
+                    c.stroke()?;
                     c.rotate(PI);
                 }
             }

@@ -5,14 +5,40 @@ edition = "2024"
 publish = false
 
 [dependencies]
-gtk = { package = "gtk4", version = "0.11", features = ["v4_12"] }
-gst = { package = "gstreamer", version = "0.25", features = ["v1_24"] }
-pangocairo = "0.22"
 realfft = "3"
 lofty = { version = "0.22", default-features = false }
 
+[target.'cfg(not(windows))'.dependencies]
+gtk = { package = "gtk4", version = "0.11", features = ["v4_12"] }
+gst = { package = "gstreamer", version = "0.25", features = ["v1_24"] }
+pangocairo = "0.22"
+
+[target.'cfg(windows)'.dependencies]
+ab_glyph = "0.2"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+raqote = { version = "0.8", default-features = false }
+rfd = { version = "0.17", default-features = false }
+rodio = { version = "0.23", default-features = false, features = ["playback"] }
+softbuffer = { version = "0.4", default-features = false }
+symphonia = { version = "0.6", features = ["all"] }
+symphonia-adapter-opus-rs = "0.1.1"
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation", "Win32_Security", "Win32_System_DataExchange", "Win32_System_Threading",
+  "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_Graphics_Gdi",
+] }
+winit = { version = "0.30", default-features = false, features = ["rwh_06"] }
+
+[build-dependencies]
+embed-resource = "3"
+
 [profile.release]
 strip = true
+
+[profile.portable]
+inherits = "release"
+lto = "thin"
+codegen-units = 1
+opt-level = "s"
 
 [profile.dev]
 debug = 0
