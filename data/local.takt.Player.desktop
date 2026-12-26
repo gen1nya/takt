@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Такт
+GenericName=Audio Player
+GenericName[ru]=Аудиоплеер
+Comment=Play a local audio file
+Comment[ru]=Воспроизвести аудиофайл
+Exec=takt %F
+Icon=local.takt.Player
+Terminal=false
+StartupNotify=true
+Categories=AudioVideo;Audio;Player;
+MimeType=audio/mpeg;audio/mp2;audio/flac;audio/x-flac+ogg;audio/ogg;audio/x-vorbis+ogg;audio/x-opus+ogg;audio/mp4;audio/aac;audio/vnd.wave;audio/x-aiff;audio/x-ms-wma;audio/x-ape;audio/x-wavpack;audio/x-speex+ogg;
+Keywords=Takt;Music;Audio;Sound;Player;
+Keywords[ru]=Takt;Музыка;Аудио;Звук;Плеер;
