@@ -80,6 +80,19 @@ cargo build --release --locked
 
 For a per-user installation from source, run `sh install.sh`. It installs to `~/.local` and preserves existing default applications.
 
+### Arch Linux
+
+The [takt-player recipe](packaging/aur/PKGBUILD) builds the tagged release from source. It is not published on the AUR yet. With `base-devel` installed, run these commands from the repository root.
+
+```sh
+mkdir -p target/arch
+cp packaging/aur/PKGBUILD target/arch/
+cd target/arch
+makepkg -si
+```
+
+The packaged command is `takt-player`, including `takt-player --enqueue`. The package adds the application launcher and both Dolphin actions. It leaves audio file associations alone. A [weekly build](.github/workflows/arch.yml) tests the release against the latest Arch packages.
+
 ### Windows
 
 Use Rust for MSVC with the Visual Studio C++ Build Tools and Windows SDK.

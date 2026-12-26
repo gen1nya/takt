@@ -1,0 +1,66 @@
+name: Arch Linux package
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packaging/aur/**'
+      - '.github/workflows/arch.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  makepkg:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Update Arch and install build and test dependencies
+        run: |
+          pacman -Syu --noconfirm --needed git rust gtk4 gstreamer gst-plugins-base \
+            gst-plugins-good gst-libav desktop-file-utils
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify metadata and build the pinned release as an unprivileged user
+        run: |
+          useradd --create-home builder
+          install -m644 packaging/aur/PKGBUILD /home/builder/PKGBUILD
+          cd /home/builder
+          runuser -u builder -- makepkg --printsrcinfo | diff -u "$GITHUB_WORKSPACE/packaging/aur/.SRCINFO" -
+          runuser -u builder -- makepkg --noconfirm
+      - name: Check packaged executable and desktop entries
+        working-directory: /home/builder
+        run: |
+          mkdir unpacked
+          bsdtar -xf takt-player-[0-9]*-x86_64.pkg.tar.zst -C unpacked
+          cd unpacked/usr
+          bin/takt-player --help | grep -F -- --enqueue
+          desktop-file-validate share/applications/local.takt.Player.desktop
+          grep -Fx 'Exec=takt-player %F' share/applications/local.takt.Player.desktop
+          menu=share/kio/servicemenus/local.takt.Player.desktop
+          grep -Fx 'Exec=takt-player %F' "$menu"
+          grep -Fx 'Exec=takt-player --enqueue %F' "$menu"
+      - name: Exercise all six formats with the current GStreamer plugins
+        working-directory: /home/builder
+        run: |
+          check_format() {
+            local file="sample.$1"
+            shift
+            echo "Encoding and decoding $file"
+            gst-launch-1.0 -q audiotestsrc wave=pink-noise num-buffers=130 ! audioconvert ! "$@" ! filesink location="$file"
+            gst-launch-1.0 -q filesrc location="$file" ! decodebin ! audioconvert ! fakesink
+          }
+          check_format wav wavenc
+          check_format flac flacenc
+          check_format mp3 lamemp3enc
+          check_format ogg vorbisenc ! oggmux
+          check_format opus opusenc ! oggmux
+          check_format m4a avenc_aac ! mp4mux

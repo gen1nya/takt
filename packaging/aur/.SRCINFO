@@ -1,0 +1,23 @@
+pkgbase = takt-player
+	pkgdesc = Compact local audio player with a live spectrum and a temporary queue
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/gen1nya/takt
+	arch = x86_64
+	license = MIT
+	makedepends = cargo
+	depends = cairo
+	depends = gdk-pixbuf2
+	depends = glib2
+	depends = glibc
+	depends = gst-libav
+	depends = gst-plugins-base
+	depends = gst-plugins-good
+	depends = gstreamer>=1.24
+	depends = gtk4>=1:4.12
+	depends = libgcc
+	depends = pango
+	source = takt-player-0.1.0.tar.gz::https://github.com/gen1nya/takt/archive/refs/tags/v0.1.0.tar.gz
+	sha256sums = 8e814134c286cddbe29f4c16dfc6bc53a48557396b8407a58b00ad9201b2c383
+
+pkgname = takt-player
