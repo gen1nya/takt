@@ -21,8 +21,11 @@ impl ImageSurface {
             w,
             h,
             pixels: data
-                .chunks_exact(4)
-                .map(|p| u32::from_le_bytes(p.try_into().unwrap()))
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .copied()
+                .map(u32::from_le_bytes)
                 .collect(),
         }
     }
