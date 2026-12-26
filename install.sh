@@ -1,11 +1,16 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-cargo build --release --locked
+case "${1:-}" in
+    --binary) executable=./takt ;;
+    '') cargo build --release --locked; executable=target/release/takt ;;
+    *) echo "Usage: sh install.sh [--binary]" >&2; exit 2 ;;
+esac
+test -x "$executable" || { echo "Missing executable: $executable" >&2; exit 1; }
 data=${XDG_DATA_HOME:-"$HOME/.local/share"}
 bin="$HOME/.local/bin/takt"
 id=local.takt.Player
-install -Dm755 target/release/takt "$bin"
+install -Dm755 "$executable" "$bin"
 install -Dm644 "data/$id.svg" "$data/icons/hicolor/scalable/apps/$id.svg"
 # Without an explicit default, even registering a per-user .desktop file
 # can take precedence over a system-wide application. Leave those types

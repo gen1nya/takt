@@ -347,6 +347,38 @@ mod tests {
     use crate::queue::Intent;
     use std::time::Instant;
 
+    // Hosted runners need no audio endpoint to exercise decoding and seeking.
+    #[test]
+    fn decode_and_seek_pcm() {
+        let path = std::env::temp_dir().join(format!("takt-test-{}.wav", std::process::id()));
+        let mut wav = b"RIFF".to_vec();
+        let data_len = 48000u32 * 2;
+        wav.extend((36 + data_len).to_le_bytes());
+        wav.extend(b"WAVEfmt ");
+        wav.extend(16u32.to_le_bytes());
+        wav.extend(1u16.to_le_bytes());
+        wav.extend(1u16.to_le_bytes());
+        wav.extend(48000u32.to_le_bytes());
+        wav.extend(data_len.to_le_bytes());
+        wav.extend(2u16.to_le_bytes());
+        wav.extend(16u16.to_le_bytes());
+        wav.extend(b"data");
+        wav.extend(data_len.to_le_bytes());
+        for i in 0..48000 {
+            wav.extend(if i < 24000 { 8192i16 } else { -8192i16 }.to_le_bytes());
+        }
+        std::fs::write(&path, wav).unwrap();
+        for (start, want) in [(0, 0.25), (600, -0.25)] {
+            let (decoder, buf) = Decoder::open(&path, start).unwrap();
+            assert_eq!(
+                (decoder.channels, decoder.rate, decoder.duration),
+                (1, 48000, 1000)
+            );
+            assert!((buf[0] - want).abs() < 0.001);
+        }
+        std::fs::remove_file(path).unwrap();
+    }
+
     fn wait(p: &mut Player, until: impl Fn(&Player) -> bool) {
         let start = Instant::now();
         while !until(p) {

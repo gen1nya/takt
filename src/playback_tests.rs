@@ -5,13 +5,7 @@ use std::time::{Duration, Instant};
 
 fn silent_player() -> Player {
     gst::init().unwrap();
-    let p = Player::new().unwrap();
-    let sink = gst::ElementFactory::make("fakesink")
-        .property("sync", true)
-        .build()
-        .unwrap();
-    p.engine.set_property("audio-sink", sink);
-    p
+    Player::new().unwrap()
 }
 
 fn pump(player: &mut Player, until: impl Fn(&Player) -> bool) {
@@ -127,4 +121,50 @@ fn playback() {
     pump(&mut p, |p| p.elapsed >= 100);
     assert!(p.playing && p.error.is_none());
     assert!(!p.multiple());
+}
+
+// Silent documentation preview: feed synthetic, band-limited noise into the
+// actual FFT, then render the same view that paints the compact GTK player.
+#[test]
+#[ignore = "renders the README animation in target/preview"]
+fn preview_frames() {
+    std::fs::create_dir_all("target/preview").unwrap();
+    let mut p = silent_player();
+    let mut track = Track::new(Path::new("Последний трамвай.flac"));
+    track.title = "Last Tram".into();
+    track.artist = "Night Line".into();
+    track.album = "After Hours".into();
+    p.track = Some(track);
+    p.duration = 213000;
+    p.playing = true;
+    let mut view = View::new(Layout::Mini);
+    let mut stream = p.spectrum.stream(48000, 0);
+    let mut seed = 113u32;
+    let mut low = 0f32;
+    let mut mid = 0f32;
+    for frame in 0..110 {
+        for j in 0..1920 {
+            let time = (frame * 1920 + j) as f32 / 48000.;
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            let noise = (seed >> 8) as f32 / 8388608. - 1.;
+            low += 0.026 * (noise - low);
+            mid += 0.33 * (noise - mid);
+            let pulse = (-(time % 0.5) * 12.).exp();
+            let hiss = (-((time + 0.125) % 0.25) * 24.).exp();
+            let swell = (time * std::f32::consts::PI).sin() * 0.5 + 0.5;
+            stream.push(
+                low * (0.6 + 4.0 * pulse)
+                    + mid * (0.011 + 0.18 * swell)
+                    + noise * (0.001 + hiss * 0.055),
+            );
+        }
+        let now = frame * 40;
+        p.spectrum.advance(now);
+        if frame >= 10 {
+            p.elapsed = 76000 + now;
+            save(&mut view, &p, &format!("preview/{:03}", frame - 10));
+        }
+    }
 }

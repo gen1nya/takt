@@ -263,7 +263,7 @@ impl Tap {
     }
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 pub struct Stream {
     analyzer: Analyzer,
     rate: u32,
@@ -271,7 +271,7 @@ pub struct Stream {
     pending: Queue,
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 impl Stream {
     pub fn push(&mut self, sample: f32) {
         if let Some(levels) = self.analyzer.push(sample) {
@@ -309,7 +309,7 @@ impl Default for Spectrum {
 }
 
 impl Spectrum {
-    #[cfg(windows)]
+    #[cfg(any(windows, test))]
     pub fn stream(&mut self, rate: u32, start_ms: u64) -> Stream {
         self.reset();
         self.pending = Queue::default();

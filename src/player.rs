@@ -171,6 +171,13 @@ impl Player {
             .property_from_str("flags", "audio+soft-volume")
             .property("audio-filter", &filter)
             .build()?;
+        #[cfg(all(test, not(windows)))]
+        {
+            let output = gst::ElementFactory::make("fakesink")
+                .property("sync", true)
+                .build()?;
+            engine.set_property("audio-sink", output);
+        }
         let mut player = Self {
             #[cfg(windows)]
             audio: audio::Output::default(),

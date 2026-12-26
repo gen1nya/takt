@@ -1,132 +1,101 @@
-# Такт
+<p align="center">
+  <img src="data/local.takt.Player.svg" alt="" width="68">
+</p>
+<h1 align="center">Takt · Такт</h1>
+<p align="center">A small desktop audio player for the moment you just want to hear a file.</p>
+<p align="center">
+  <a href="https://github.com/gen1nya/takt/releases">Downloads</a> ·
+  <a href="#controls">Controls</a> ·
+  <a href="README.ru.md">По-русски</a>
+</p>
+<p align="center">
+  <img src="data/takt.gif" alt="Compact Takt player showing a live 48-band spectrum" width="416">
+</p>
 
-Компактный аудиоплеер для Linux и Windows x64. Один файл открывается сразу. Папку или несколько треков можно прослушать подряд.
+Open a track, play a folder or drop a few files into the queue. Close the window and the queue disappears. Takt remembers only your volume. The interface is currently in Russian.
 
-## Windows x64
+## Get Takt
 
-Запустите `takt.exe` из любой папки. Все кодеки входят в EXE. Плеер не меняет файловые ассоциации и не требует установки. Можно перетащить файлы на значок или в окно, открыть их через «Открыть с помощью» или передать пути из PowerShell.
+| Platform | [Release archive](https://github.com/gen1nya/takt/releases) | How to run |
+| --- | --- | --- |
+| Linux x86_64 | `takt-linux-x86_64.tar.gz` | Extract and run `./takt`. For desktop integration run `sh install.sh --binary` in the extracted folder. |
+| Windows x64 · experimental | `takt-windows-x64.zip` | Extract and open `takt.exe`. The unsigned portable build includes its own decoders. |
 
-```powershell
-.\takt.exe "D:\Music\Альбом"
-.\takt.exe --enqueue "D:\Music\Ещё один трек.flac"
+The Linux build uses GTK 4.12+ and GStreamer 1.24+. Install the **base**, **good** and **libav** plugins for WAV, FLAC, MP3, Vorbis, Opus and AAC in M4A. On Arch Linux the corresponding packages are `gtk4 gstreamer gst-plugins-base gst-plugins-good gst-libav`. The Windows build supports those six formats, with a different set of additional codecs.
+
+## One window, two ways to open files
+
+- **Play now** replaces the queue. Open a file normally or drop it on the left half of the player.
+- **Append** keeps the current track and pause state. Drop files on the right half or run `takt --enqueue`. If the player is idle, the first file starts playing.
+- **Folders** expand in natural filename order (1, 2, 10). Hidden files and subfolders are skipped. To hear the rest of the folder after opening a single track, press **Q** and choose **Продолжить из папки**.
+
+The KDE installer adds both actions to Dolphin. You can also use the command line on either platform.
+
+```sh
+takt "01 - First track.flac" "02 - Second track.flac"
+takt --enqueue "Another album/"
 ```
 
-Команда `--enqueue` (или `-e`) добавляет в конец очереди текущего окна. Обычный запуск с путём заменяет очередь. Проверены WAV, FLAC, MP3, Ogg Vorbis, Opus и M4A с AAC. Поддержка кодеков в Linux зависит от плагинов GStreamer. В Windows-сборке нет декодеров WMA, Monkey’s Audio и WavPack.
+![Full view with cover art, audio details and frequency labels](data/playback.png)
 
-![Переносимая сборка в Wine](data/windows.png)
+## Controls
 
-## Linux
-
-В Dolphin выберите один файл, несколько файлов или папку и нажмите правую кнопку мыши.
-
-- **Слушать в «Такте»** сразу запускает выбранное в том же окне и заменяет старую очередь.
-- **Добавить в очередь «Такта»** ставит всё в конец, сохраняя текущую позицию и паузу. Если плеер пуст или трек уже закончился, воспроизведение начнётся сразу.
-
-Из терминала работают `takt "путь/к/файлу.flac" "путь/к/папке"` и `takt --enqueue "ещё один трек.mp3"`. При перетаскивании в занятое окно левая половина запускает новое, правая добавляет в конец.
-
-![Компактный режим](data/playback-mini.png)
-
-## Папки и очередь
-
-Файлы идут в порядке, в котором их передал файловый менеджер. На месте каждой папки подставляются аудиофайлы из неё в естественном порядке имён (1, 2, 10). Подпапки и скрытые файлы пропускаются. При открытии одного файла соседние треки добавляются только по команде **Продолжить из папки**. Она ставит в конец все треки, идущие после текущего в этой папке.
-
-Кнопка списка рядом с повтором показывает, сколько треков впереди. Нажмите её, чтобы развернуть панель **Далее**. Щелчок по строке запускает трек, перетаскивание меняет порядок, крестик убирает один файл. Колесо над списком прокручивает его. Если в папке нет аудиофайлов, текущее воспроизведение сохраняется.
-
-![Очередь в компактном режиме](data/queue.png)
-
-При закрытии окна очередь исчезает. Между запусками сохраняется только громкость. В Linux это файл `$XDG_CONFIG_HOME/takt/volume` (обычно `~/.config/takt/volume`), в Windows — `%LOCALAPPDATA%\Takt\volume`. Плеер всегда начинает с компактного окна 416 × 166. Кнопка с диагональными стрелками рядом со сворачиванием переключает размер на 640 × 384 и обратно без остановки музыки.
-
-## Управление
-
-| Действие | Клавиши или мышь |
+| Action | Shortcut |
 | --- | --- |
-| Открыть файлы или папку | Ctrl+O или Ctrl+L |
-| Добавить файлы или папку в конец | Ctrl+Shift+O или Ctrl+Shift+L |
-| Показать или скрыть очередь | Q, также Esc для скрытия |
-| Прокрутить очередь | Колесо над списком или Page Up и Page Down |
-| Предыдущий и следующий трек | Shift+← и Shift+→, кнопки по бокам от паузы или системные медиаклавиши |
-| Переключить размер окна | Ctrl+M |
-| Пауза и воспроизведение | Пробел или системная медиаклавиша |
-| Перемотать на 5 секунд | ← и → |
-| Перемотать на 10 секунд | Кнопки по бокам от паузы при одиночном треке |
-| Перейти к нужному месту | Щелчок или перетаскивание на шкале времени |
-| Вернуться в начало | Home |
-| Изменить громкость | ↑ и ↓, колесо над плеером или ползунок |
-| Выключить звук | M |
-| Повторять текущий файл | R |
-| Перейти к следующей кнопке и нажать её | Tab, затем Enter |
-| Закрыть | Ctrl+Q |
+| Play or pause | Space |
+| Open files / folder | Ctrl+O / Ctrl+L |
+| Append files / folder | Ctrl+Shift+O / Ctrl+Shift+L |
+| Show or hide the queue | Q |
+| Previous or next track | Shift+← / Shift+→ |
+| Seek five seconds / restart | ← or → / Home |
+| Volume / mute | ↑ or ↓ / M |
+| Repeat current track | R |
+| Compact or full view | Ctrl+M |
+| Quit | Ctrl+Q |
 
-## Сборка для Windows x64
+Click a queue entry to play it, drag it to reorder, or click its × to remove it. With just one track the transport buttons skip ten seconds in either direction.
 
-На Windows нужны Rust с целью MSVC, Visual Studio Build Tools с компонентами C++ и Windows SDK. Из корня проекта выполните
+![The queue in compact view](data/queue.png)
 
-```powershell
-cargo build --target x86_64-pc-windows-msvc --profile portable --locked
-```
+## What stays small
 
-На Linux с установленными `cargo-xwin`, Clang, LLD и LLVM RC выполните
+There is no library scan, account, playlist database or listening history. Artwork comes from tags or a landscape generated from the filename. Both window sizes share a hand-drawn interface. The compact view is 416 × 166 logical pixels.
 
-```sh
-rustup target add x86_64-pc-windows-msvc
-cargo xwin build --target x86_64-pc-windows-msvc --profile portable --locked
-```
+The spectrum follows the decoded audio before volume control. A 4,096-sample Hamming window moves forward by 256 samples per step. The analyzer groups 256 frequency bands into 48 weighted bars and timestamps each frame at the center of the window. The frequency table and visual response are adapted from [stream-overlay](https://github.com/gen1nya/stream-overlay) with the author's permission. The preview above is a silent render from the same analyzer.
 
-Результат обеих команд — `target/x86_64-pc-windows-msvc/portable/takt.exe`. Профиль `portable` включает ThinLTO и оптимизацию размера. Для цели MSVC в `.cargo/config.toml` включена статическая линковка CRT.
+## Build from source
 
-## Сборка и установка на Linux
+Use a current stable Rust toolchain. The Linux backend uses GTK, Cairo, Pango and GStreamer. The Windows backend uses winit, raqote, Symphonia and WASAPI through rodio and CPAL.
 
-Нужны Rust с поддержкой edition 2024, pkg-config, GTK 4.12+, Cairo, Pango и GStreamer 1.24+. Набор кодеков зависит от установленных плагинов. На Manjaro для проверенного набора форматов используются `gst-plugins-base`, `gst-plugins-good`, `gst-plugins-bad` и `gst-libav`. Установщик использует `desktop-file-utils`.
+### Linux
+
+On Ubuntu 24.04 install the build and runtime dependencies, then run Cargo.
 
 ```sh
+sudo apt install build-essential pkg-config libgtk-4-dev libpango1.0-dev libgstreamer1.0-dev \
+    gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav desktop-file-utils
 cargo build --release --locked
-sh install.sh
+./target/release/takt
 ```
 
-Установщик помещает бинарник в `~/.local/bin/takt`, а ярлык и значок в пользовательский каталог данных. В KDE он также устанавливает оба действия Dolphin. В меню «Открыть с помощью» регистрируются только форматы, для которых в пользовательском `mimeapps.list` уже задана программа по умолчанию. Это сохраняет привычное поведение двойного клика.
+For a per-user installation from source, run `sh install.sh`. It installs to `~/.local` and preserves existing default applications.
 
-## Устройство
+### Windows
 
-Обе платформы используют разметку и элементы управления из `src/view.rs` и `src/design.rs`, очередь из `src/player.rs` и один анализатор спектра. В Windows за окно отвечает winit, за растеризацию — raqote и ab_glyph. Родные диалоги открываются через rfd. Второй запуск передаёт пути окну через WM_COPYDATA. Медиакоманды принимаются через WM_APPCOMMAND.
-
-В Linux GTK отвечает за окно, системный диалог, события и перетаскивание. Примитивы в `src/design.rs` рисуют текст, кнопки, значки и ползунки через Cairo и Pango. Обложка берётся из тегов. Если её нет, `src/art.rs` генерирует пейзаж по имени файла.
-
-![Полный режим со шкалой частот](data/playback.png)
-
-Папки раскрываются в фоне по порядку поступления. Для видимых строк очереди Lofty читает длительность без загрузки обложек. При переходе между треками GStreamer разбирает теги текущего файла.
-
-В Windows поток декодируется через Symphonia с дополнительным декодером Opus. Рабочий поток читает пакеты и рассчитывает FFT, а rodio и CPAL отправляют звук в WASAPI. Время спектрального кадра соответствует середине окна FFT.
-
-В Linux GStreamer декодирует звук потоком. Анализатор в `src/spectrum.rs` читает первый канал до регулятора громкости плеера на частоте дискретизации трека. Системный звук не захватывается. В Linux системное управление работает через MPRIS.
-
-Из проекта `stream-overlay` перенесены таблица частот и расчёт амплитуд из `native/fft/src`, взвешенное объединение полос из `src/utils.js` и поведение пиков из `FFTBars.jsx`. Окно Хэмминга охватывает 4096 отсчётов, шаг составляет 256. В каждой из 256 полос усредняются линейные амплитуды, затем результат переводится в децибелы. Для визуализации используются порог −80 дБ, усиление 2,45 и показатель наклона 0,42. Из полос формируются 48 столбцов с удержанием пиков на 10 мс и квадратичным спадом. Спектр синхронизирован с позицией трека и замирает на паузе.
-
-## Проверки
-
-На Windows в PowerShell можно проверить декодирование, спектр, повтор, переходы и перемотку на файле со звуком длиной больше двух секунд. Громкость тестового плеера равна нулю.
+Use Rust for MSVC with the Visual Studio C++ Build Tools and Windows SDK.
 
 ```powershell
-cargo test --profile portable --locked
-$env:TAKT_TEST_AUDIO = "D:\Music\test.flac"
-cargo test --profile portable --locked windows_playback -- --ignored
+cargo build --locked --profile portable --target x86_64-pc-windows-msvc
 ```
 
-На Linux выполните
+The executable is in `target/x86_64-pc-windows-msvc/portable/`. For a cross-build from Linux use `cargo xwin build` with the same arguments.
 
-```sh
-cargo fmt --check
-cargo clippy --release --all-targets -- -D warnings
-cargo test --release
-```
+### Tests and packaging
 
-Для интеграционных тестов нужен файл со звуком длиной больше двух секунд. Можно создать тестовый шум и прогнать проверки отдельно.
+Run `cargo test --locked` for the default tests. The [build workflow](.github/workflows/build.yml) also runs Linux playback and window tests with virtual audio and a virtual display. For the Windows audio integration test, set `TAKT_TEST_AUDIO` to a non-silent local track over two seconds long and run `cargo test --locked windows_playback -- --ignored` with an audio endpoint.
 
-```sh
-gst-launch-1.0 -q audiotestsrc wave=pink-noise num-buffers=530 ! audioconvert ! flacenc ! filesink location=target/test.flac
-TAKT_TEST_AUDIO=target/test.flac cargo test --release playback -- --ignored
-TAKT_TEST_AUDIO=target/test.flac cargo test --release window_smoke -- --ignored
-```
+After building, `python3 scripts/package.py linux` or `python scripts/package.py windows` creates the corresponding archive in `dist/`.
 
-Первый тест использует виртуальный выход и проверяет перемотку, повтор, переходы и пропуск повреждённого файла. Второй открывает окно с отключённым звуком и проверяет взаимодействие с очередью. Чтобы дополнительно проверить команду «Продолжить из папки», передайте во второй тест переменную `TAKT_TEST_FOLDER` с путём к папке из восьми аудиофайлов. Снимки сохраняются в `target/`.
+## License
 
-![Стартовое окно](data/welcome.png)
+[MIT](LICENSE). Release archives include third-party notices and links to the corresponding crate sources.

@@ -3,6 +3,9 @@ name = "takt"
 version = "0.1.0"
 edition = "2024"
 publish = false
+license = "MIT"
+description = "A compact local audio player with a live spectrum for Linux and Windows"
+repository = "https://github.com/gen1nya/takt"
 
 [dependencies]
 realfft = "3"
